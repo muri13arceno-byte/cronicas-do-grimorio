@@ -571,7 +571,7 @@ body{background:radial-gradient(1100px 620px at 72% -12%,#16224a 0%,transparent 
 /* =========================================================
    VERSÃO E DIAGNÓSTICO
    ========================================================= */
-const GAME_VERSION = '2026-12-22.3';
+const GAME_VERSION = '2026-12-22.4';
 // Registro do que aconteceu por último (sem chave nem e-mail), para o painel Diagnóstico.
 const LS_DIAG = 'grimorioMotor.diag.v1';
 const diagLines = (() => { try { const a = JSON.parse(localStorage.getItem(LS_DIAG) || '[]'); return Array.isArray(a) ? a.slice(-80) : []; } catch { return []; } })();
@@ -923,7 +923,7 @@ const OPENING = `INÍCIO DO JOGO. Escreva o CAPÍTULO 1 (abertura, ${TAM_ABERTUR
 
 Ano 100 da Era Dourada, Outono — Dia 1, o dia do Despertar. O protagonista (como está na FICHA) chega num barco voador lotado de calouros à ilha da Academia Astrelume, em terra neutra.
 
-Mostre o voo, a primeira visão do castelo de torres azuladas no lago, vassouras cruzando o céu, a torre de atracação, malas de luxo ao lado de trouxas de pano, nobres e bolsistas, e dois ou três calouros marcantes (só pela aparência). Deixe a magia do mundo encantar e a desigualdade incomodar. Ninguém o conhece. O grimório dele AINDA não despertou, e o teste do cristal vem nos próximos turnos.
+Mostre o voo, a primeira visão do castelo de torres azuladas no lago, vassouras cruzando o céu, a torre de atracação, malas de luxo ao lado de trouxas de pano, nobres e bolsistas, e dois ou três calouros marcantes (só pela aparência). Deixe a magia do mundo encantar e a desigualdade incomodar. Ninguém o conhece. Ele NÃO tem grimório: o livro ainda não existe, então não aparece na mão, no cinto nem na mala, e a narração não o cita. O teste do cristal vem nos próximos turnos.
 Não decida falas, pensamentos nem ações dele além de chegar. A narração não usa nomes que ele ainda não ouviu (regra 23).
 Termine num momento de decisão, com o barco pousado e algo acontecendo perto dele, e ofereça 4 ações.
 
@@ -2222,9 +2222,14 @@ const FICHA_PARTES = [   // [regex do título, caracteres]  (0 = não vai: as p�
   [/^as \d+ magias|abertura/, 0], [/^$/, 260], [/dados/, 420], [/aparen/, 560], [/jeito|personalid/, 420], [/passado|origem|familia/, 700],
   [/estilo/, 800], [/magia/, 850], [/corpo|combate|fisico/, 360], [/posse|pertenc|equipament/, 140], [/objetiv|sonho/, 240]
 ];
+// Antes do despertar (abertura e cristal) o livro ainda não existe: a aparência dele não vai para a IA.
+const semLivro = () => state.turno < 2;
+const falaDoLivro = l => /\bgrimorio\b/.test(semAcento(l));
+const livroDaFicha = () => (String(settings.ctxFicha || '').split(/\r?\n/).find(l => /^\W*grimorio\s*:/.test(semAcento(l))) || '').replace(/^[^:]*:\s*/, '').trim();
 function fichaCompacta(){
-  const txt = String(settings.ctxFicha || '').trim();
+  let txt = String(settings.ctxFicha || '').trim();
   if (!txt) return '';
+  if (semLivro()) txt = txt.split(/\r?\n/).filter(l => !falaDoLivro(l)).join('\n');
   const secs = fichaSecoes(txt);
   const f = compacto.ficha || 1;
   if (secs.length <= 1) return cortaTexto(txt, FICHA_ORCAMENTO * f);
@@ -2421,8 +2426,8 @@ function direcaoEscola(){
     return out;
   }
   if (!d.casa) {
-    if (state.turno === 1) out.push('CERIMÔNIA DO DESPERTAR: leve-o neste turno ao grande salão e ao TESTE DO CRISTAL. O cristal mostra um resultado FRACO e confuso, que ninguém sabe ler; nobres riem, um ou outro professor franze a testa. O grimório ainda não aparece.');
-    else if (state.turno === 2) out.push(`O GRIMÓRIO DELE DESPERTA neste turno, como está na Ficha, diante de todos, com as páginas ${d.paginas.map(p => p.nome).join(' e ')} já escritas. Depois ele é chamado ao ESPELHO DAS CASAS, que começa a falar com ele.`);
+    if (state.turno === 1) out.push('CERIMÔNIA DO DESPERTAR: leve-o neste turno ao grande salão e ao TESTE DO CRISTAL. O cristal mostra um resultado FRACO e confuso, que ninguém sabe ler; nobres riem, um ou outro professor franze a testa. Ele ainda NÃO tem grimório: nenhum livro dele aparece, nem no cinto nem na mala.');
+    else if (state.turno === 2) out.push(`O GRIMÓRIO DELE DESPERTA neste turno, diante de todos: o livro surge pela primeira vez${livroDaFicha() ? ` (${cortaTexto(livroDaFicha(), 200)})` : ''}, com as páginas ${d.paginas.map(p => p.nome).join(' e ')} já escritas. Depois ele é chamado ao ESPELHO DAS CASAS, que começa a falar com ele.`);
     else out.push('ESPELHO DAS CASAS: o espelho antigo provoca, pergunta e conta o que cada casa pede (Ignar: coragem; Umbriel: astúcia; Aquilon: disciplina; Terranova: lealdade). NÃO escolha por ele: termine com o espelho esperando a resposta; as 4 "acoes" são "Escolho a casa Ignar", "Escolho a casa Umbriel", "Escolho a casa Aquilon" e "Escolho a casa Terranova".');
     return out;
   }
