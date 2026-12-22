@@ -571,7 +571,7 @@ body{background:radial-gradient(1100px 620px at 72% -12%,#16224a 0%,transparent 
 /* =========================================================
    VERSÃO E DIAGNÓSTICO
    ========================================================= */
-const GAME_VERSION = '2026-12-22.4';
+const GAME_VERSION = '2026-12-22.5';
 // Registro do que aconteceu por último (sem chave nem e-mail), para o painel Diagnóstico.
 const LS_DIAG = 'grimorioMotor.diag.v1';
 const diagLines = (() => { try { const a = JSON.parse(localStorage.getItem(LS_DIAG) || '[]'); return Array.isArray(a) ? a.slice(-80) : []; } catch { return []; } })();
@@ -671,7 +671,7 @@ const VERBO_LANCAR = /\b(?:us\w+|lanc\w+|conjur\w+|invoc\w+|dispar\w+|ativ\w+|so
 function magiasNaAcao(acao){
   const t = String(acao || ''), n = semAcento(t), conta = (txt, nome) => { const m = txt.match(new RegExp('(^|[^\\p{L}])' + nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'gu')); return m ? m.length : 0; };
   const verbo = VERBO_LANCAR.exec(n), sabidas = [], fechadas = [];
-  if (/^\s*trein/.test(n)) return { sabidas, fechadas };
+  if (state.turno <= 2 || /^\s*trein/.test(n)) return { sabidas, fechadas };   // até o turno 2 o livro ainda não despertou
   for (const it of catalogo()) {
     const vezes = Math.max(conta(t, it.nome), verbo ? conta(n.slice(verbo.index), semAcento(it.nome)) : 0);
     if (!vezes) continue;
@@ -910,7 +910,7 @@ NARRAÇÃO E RITMO
 RESPOSTA: SOMENTE JSON válido, sem markdown, NESTA ORDEM:
 {"analise":"","acoes":["","","",""],"estado":{"nome":"","mana":0,"stamina":0,"ferimentos":"","condicao":"","localizacao":"","faccao":"","equipamento":"","cobre":0,"prata":0,"ouro":0,"pocoes":0,"recompensa":0,"fama":"","anoEscolar":"1","posAno":0,"posGeral":0,"habilidades":{"controle":0,"punhos":0,"voo":0},"ganhoNucleo":0,"treinou":"","novaPagina":"","novoCombo":"","novasFraquezas":[],"novasBatalhas":[],"novosMortos":[],"novosInimigos":[],"novosJuramentos":[],"novosFeitos":[],"novosNomes":[],"companheiros":[],"familiar":{}},"reino":"","regiao":"","titulo":"","ano":100,"estacao":"Outono","dia":1,"narrativa":[],"eventos":[],"fatos":[],"emCena":[],"proximos":[],"descricoes":{},"cena":"","pessoas":{},"mundo":{},"pendentes":[],"pesos":{},"morte":false,"causaMorte":""}
 - "analise": oculta, até 60 palavras: forças, o que a tentativa consegue, custo de mana e energia, como o turno termina.
-- "acoes" SEMPRE, logo após "analise": EXATAMENTE 4 opções variadas (uma ousada, uma verbal, uma astuta, uma prudente) de até 12 palavras, em primeira pessoa; cada uma é AÇÃO, sem aspas nem travessão, e leva a um lugar DIFERENTE. Em luta, pelo menos uma usa uma página desperta pelo nome.
+- "acoes" SEMPRE, logo após "analise": EXATAMENTE 4 opções variadas (uma ousada, uma verbal, uma astuta, uma prudente) de até 12 palavras, em primeira pessoa, para DEPOIS do último parágrafo deste capítulo: decida antes onde o turno termina e nunca ofereça ir a um lugar ou fazer algo que a narrativa já mostrou; cada uma é AÇÃO, sem aspas nem travessão, e leva a um lugar DIFERENTE. Em luta, pelo menos uma usa uma página desperta pelo nome.
 - "estado" SEMPRE, COMPLETO, com os valores DEPOIS do turno (repita o REGISTRO no que não mudou). Listas "novos..." só deste turno. "habilidades" só sobem com uso ou treino (+1 a +5). "ganhoNucleo": 0 rotina, 2 a 4 luta ou esforço mágico real, 6 a 8 superação rara. "anoEscolar": 1 a 5, "formado" ou "fora" (expulso ou desistiu). "fama": título ou como falam dele. "companheiros" só quem entrou ou mudou: [{"nome","funcao","stamina","ferimentos","situacao":"ok|ferido|desacordado|preso|morto","onde"}]. "familiar" só se mudou: {"nome","tipo","estado"}.
 - "narrativa": sem abrir com data ou local; cada fala em parágrafo próprio começando com "— " ("— Anda logo, calouro — disse a veterana.").
 - "eventos": 0 a 2 avisos curtíssimos. "fatos": 0 a 3 fatos PERMANENTES curtos (promessas, dívidas, inimigos, pistas, quem sabe o quê dele); desconhecidos pela descrição com o nome real entre colchetes. "emCena": nomes REAIS de quem está presente ou foi citado (oculto). "proximos": quem você vai trazer logo. "descricoes": {"descrição usada":"Nome real"} de quem ele não conhece. "cena": até 80 palavras do fim do turno (quem está onde, lugar, feridos, clima).
@@ -2417,6 +2417,8 @@ function cenaMorna(cap){
 const nomeTreino = a => a.tipo === 'fraqueza' ? `superar o ponto fraco "${a.nome}"` : a.tipo === 'magia' ? `a magia "${a.nome}" (já desperta)` : a.tipo === 'pagina' ? `buscar a página adormecida "${a.nome}" (${(paginaInfo(a.nome) || {}).desc || ''})` : TREINOS[a.tipo][0];
 const paginaQuase = () => !!treinoAlvo && treinoAlvo.tipo === 'pagina' && (state.dossie.sementes[treinoAlvo.nome] || 0) + PAGINA_PASSO >= 100;
 /* Calendário: o começo (Despertar e casa), as fases do ano, o torneio, as pistas e a virada. */
+// Antes do livro não há feitiço: a magia só escapa por instinto (sem custo nem domínio).
+const SO_INSTINTO = ' Até o livro surgir ele NÃO lança feitiço: se tentar magia, ela só escapa por INSTINTO, fraca e por um segundo (um objeto leve treme, pesa ou para no ar), sem ferir nem derrubar ninguém, e ele não controla.';
 function direcaoEscola(){
   const d = state.dossie, out = [], s = selado();
   if (!naEscola(d)) {
@@ -2426,8 +2428,8 @@ function direcaoEscola(){
     return out;
   }
   if (!d.casa) {
-    if (state.turno === 1) out.push('CERIMÔNIA DO DESPERTAR: leve-o neste turno ao grande salão e ao TESTE DO CRISTAL. O cristal mostra um resultado FRACO e confuso, que ninguém sabe ler; nobres riem, um ou outro professor franze a testa. Ele ainda NÃO tem grimório: nenhum livro dele aparece, nem no cinto nem na mala.');
-    else if (state.turno === 2) out.push(`O GRIMÓRIO DELE DESPERTA neste turno, diante de todos: o livro surge pela primeira vez${livroDaFicha() ? ` (${cortaTexto(livroDaFicha(), 200)})` : ''}, com as páginas ${d.paginas.map(p => p.nome).join(' e ')} já escritas. Depois ele é chamado ao ESPELHO DAS CASAS, que começa a falar com ele.`);
+    if (state.turno === 1) out.push('CERIMÔNIA DO DESPERTAR: leve-o neste turno ao grande salão e ao TESTE DO CRISTAL. O cristal mostra um resultado FRACO e confuso, que ninguém sabe ler; nobres riem, um ou outro professor franze a testa. O cristal não mede reserva de mana, e ninguém ali sabe que magia é a dele (nem as "acoes" dão nome a ela). Ele ainda NÃO tem grimório: nenhum livro dele aparece, nem no cinto nem na mala. O turno TERMINA no salão, com o teste dele já feito: as 4 "acoes" partem daí.' + SO_INSTINTO);
+    else if (state.turno === 2) out.push(`O GRIMÓRIO DELE DESPERTA neste turno, diante de todos: o livro surge pela primeira vez${livroDaFicha() ? ` (${cortaTexto(livroDaFicha(), 200)})` : ''}, com as páginas ${d.paginas.map(p => p.nome).join(' e ')} já escritas. Depois ele é chamado ao ESPELHO DAS CASAS, que começa a falar com ele.${SO_INSTINTO}`);
     else out.push('ESPELHO DAS CASAS: o espelho antigo provoca, pergunta e conta o que cada casa pede (Ignar: coragem; Umbriel: astúcia; Aquilon: disciplina; Terranova: lealdade). NÃO escolha por ele: termine com o espelho esperando a resposta; as 4 "acoes" são "Escolho a casa Ignar", "Escolho a casa Umbriel", "Escolho a casa Aquilon" e "Escolho a casa Terranova".');
     return out;
   }
