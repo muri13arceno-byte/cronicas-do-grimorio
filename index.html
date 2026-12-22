@@ -315,9 +315,12 @@ body{background:radial-gradient(1100px 620px at 72% -12%,#16224a 0%,transparent 
 .brand h1 b{color:var(--gold)}
 .livro{color:var(--mana)}
 .intro .livro{width:104px;height:128px;filter:drop-shadow(0 0 22px rgba(167,139,250,.45))}
-.livro .gira{transform-origin:64px 74px;animation:gira 48s linear infinite}
+.livro .gira{transform-origin:64px 74px}
+/* Gira só na capa e no PC: no celular e no painel ficaria redesenhando a partida toda. */
+@media (min-width:901px){.intro .livro .gira{animation:gira 48s linear infinite}}
+@media (max-width:900px){.intro .livro{filter:none}}
 @keyframes gira{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.livro .gira{animation:none}}
+@media (prefers-reduced-motion:reduce){.intro .livro .gira{animation:none}}
 .nucleo{margin-top:6px;font-size:13px;color:var(--paper-dim)}
 .bar.mana i{background:var(--mana)}
 .grimorio{margin-top:4px}
@@ -565,7 +568,7 @@ body{background:radial-gradient(1100px 620px at 72% -12%,#16224a 0%,transparent 
 /* =========================================================
    VERSÃO E DIAGNÓSTICO
    ========================================================= */
-const GAME_VERSION = '2026-12-22.1';
+const GAME_VERSION = '2026-12-22.2';
 // Registro do que aconteceu por último (sem chave nem e-mail), para o painel Diagnóstico.
 const LS_DIAG = 'grimorioMotor.diag.v1';
 const diagLines = (() => { try { const a = JSON.parse(localStorage.getItem(LS_DIAG) || '[]'); return Array.isArray(a) ? a.slice(-80) : []; } catch { return []; } })();
