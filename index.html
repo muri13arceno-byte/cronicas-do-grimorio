@@ -334,6 +334,9 @@ body{background:radial-gradient(1100px 620px at 72% -12%,#16224a 0%,transparent 
 .pg-t b{font-weight:600;color:var(--paper)}
 .pg-t span{font-size:13px;color:var(--gold);text-align:right}
 .pagina p{margin:3px 0 7px;font-size:15px;line-height:1.4;color:var(--paper-dim)}
+.pg-t b .tag-nova{font-size:9px;color:var(--blood-bright)}
+.pg-i{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:13px;color:var(--paper-dim)}
+.pg-i .sem{color:#e9b3b3}
 .pagina.dorme{background:none;border-style:dashed}
 .pagina.dorme b{color:var(--paper-dim)}
 .pagina.dorme p{margin-bottom:0;color:var(--paper-faint)}
@@ -568,7 +571,7 @@ body{background:radial-gradient(1100px 620px at 72% -12%,#16224a 0%,transparent 
 /* =========================================================
    VERSÃO E DIAGNÓSTICO
    ========================================================= */
-const GAME_VERSION = '2026-12-22.2';
+const GAME_VERSION = '2026-12-22.3';
 // Registro do que aconteceu por último (sem chave nem e-mail), para o painel Diagnóstico.
 const LS_DIAG = 'grimorioMotor.diag.v1';
 const diagLines = (() => { try { const a = JSON.parse(localStorage.getItem(LS_DIAG) || '[]'); return Array.isArray(a) ? a.slice(-80) : []; } catch { return []; } })();
@@ -1342,11 +1345,11 @@ function vinculosHTML(){
 /* Grimório: páginas despertas com efeito, domínio e custo; as adormecidas mostram o círculo em que podem nascer. */
 function grimorioHTML(d){
   const abertas = state.turno >= 3 ? d.paginas : [], cat = catalogo(), total = Math.max(cat.length, d.paginas.length);
-  const pg = p => { const i = paginaInfo(p.nome) || {}; return `<div class="pagina${p.nome === d.paginaNova ? ' nova' : ''}"><div class="pg-t"><b>${esc(p.nome)}</b><span>${dominioDe(p.prog)} · ${custoPagina(p.nome, p.prog)} mana</span></div><p>${esc(i.desc || 'Página perdida.')}</p><div class="bar"><i style="width:${p.prog}%"></i></div></div>`; };
+  const pg = p => { const i = paginaInfo(p.nome) || {}, custo = custoPagina(p.nome, p.prog), vezes = Math.floor(d.mana / custo); return `<div class="pagina${p.nome === d.paginaNova ? ' nova' : ''}"><div class="pg-t"><b>${esc(p.nome)}${p.nome === d.paginaNova ? '<span class="tag-nova">novo</span>' : ''}</b><span>${dominioDe(p.prog)} · ${custo} mana</span></div><p>${esc(i.desc || 'Página perdida.')}</p><div class="bar"><i style="width:${p.prog}%"></i></div><div class="pg-i"><span>${i.circulo ? `${i.circulo}º círculo · ${i.peso}` : ''}</span><span${vezes ? '' : ' class="sem"'}>${vezes ? `dá para lançar ${vezes}×` : 'sem mana para lançar'}</span></div></div>`; };
   const dorme = cat.filter(x => !paginaMinha(x.nome));
-  return `<div class="grimorio"><div class="livro-cab">${CREST}<div><b>${abertas.length} de ${total} páginas</b><span>${abertas.length ? 'Diga o nome da magia para lançar.' : 'O livro ainda não despertou.'}</span></div></div>
+  return `<div class="grimorio"><div class="livro-cab">${CREST}<div><b>${abertas.length === 1 ? 'Sabe 1 feitiço' : `Sabe ${abertas.length} feitiços`} de ${total}</b><span>${abertas.length ? 'Diga o nome do feitiço para lançar.' : 'O livro ainda não despertou.'}</span></div></div>
     ${abertas.map(pg).join('')}
-    ${abertas.length && dorme.length ? `<details><summary>Páginas adormecidas · ${dorme.length}</summary>${dorme.map(x => `<div class="pagina dorme"><div class="pg-t"><b>${esc(x.nome)}</b><span>${x.circulo <= d.circulo ? `${d.sementes[x.nome] || 0}% · pode despertar` : `${x.circulo}º círculo`}</span></div><p>${esc(x.desc)}</p></div>`).join('')}</details>` : ''}
+    ${abertas.length && dorme.length ? `<details><summary>Ainda não sabe (páginas adormecidas) · ${dorme.length}</summary>${dorme.map(x => `<div class="pagina dorme"><div class="pg-t"><b>${esc(x.nome)}</b><span>${x.circulo <= d.circulo ? `${d.sementes[x.nome] || 0}% · pode despertar` : `${x.circulo}º círculo`}</span></div><p>${esc(x.desc)}</p></div>`).join('')}</details>` : ''}
   </div>`;
 }
 function renderDossie(){
@@ -1374,7 +1377,7 @@ function renderDossie(){
       <div class="row"><span class="k">Ferimentos</span><span class="v">${esc(d.ferimentos)}</span></div>
     </div>
 
-    <div class="sec"><h3>Páginas</h3>${grimorioHTML(d)}
+    <div class="sec"><h3>Feitiços que sabe</h3>${grimorioHTML(d)}
       <button type="button" class="estilo-trocar" id="treinoAbrir" ${state.capitulos.length && !busy && !state.morto ? '' : 'disabled'}>Treinar</button>
     </div>
 
