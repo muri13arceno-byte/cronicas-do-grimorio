@@ -571,7 +571,7 @@ body{background:radial-gradient(1100px 620px at 72% -12%,#16224a 0%,transparent 
 /* =========================================================
    VERSÃO E DIAGNÓSTICO
    ========================================================= */
-const GAME_VERSION = '2026-12-25.2';
+const GAME_VERSION = '2026-12-25.3';
 // Registro do que aconteceu por último (sem chave nem e-mail), para o painel Diagnóstico.
 const LS_DIAG = 'grimorioMotor.diag.v1';
 const diagLines = (() => { try { const a = JSON.parse(localStorage.getItem(LS_DIAG) || '[]'); return Array.isArray(a) ? a.slice(-80) : []; } catch { return []; } })();
@@ -3518,8 +3518,15 @@ async function fechaCapitulo(obj, { acao, palavras, signal, aviso }){
   for (let vez = 0; vez < 3; vez++) {
     const plano = planoResto(obj, minimo);
     if (!plano || (vez && !problemaCapitulo(obj, duro))) break;   // já dá para salvar: não gasta mais
+    const antes = problemaCapitulo(obj, duro) ? '' : JSON.stringify(obj);   // já dava para salvar: continuação ruim não estraga o capítulo
     if (!(await pedeResto(obj, plano, { acao, signal, aviso }))) break;
     arruma();
+    if (antes && problemaCapitulo(obj, duro)) {
+      diag('texto', 'a continuação veio pior: fica o capítulo como estava');
+      for (const k in obj) delete obj[k];
+      Object.assign(obj, JSON.parse(antes));
+      break;
+    }
   }
   const erro = problemaCapitulo(obj, duro);
   if (erro) {
